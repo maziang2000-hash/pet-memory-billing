@@ -1,0 +1,124 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// 服务项目（套餐 & 单项）
+model Service {
+  id          Int      @id @default(autoincrement())
+  name        String   // 服务名称
+  type        String   // package(套餐) / single(单项)
+  price       Float    // 价格（元）
+  description String?  // 内容描述
+  image       String?  // 图片 URL
+  isActive    Boolean  @default(true) // 是否上架
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  orderItems  OrderItem[]
+}
+
+// 客户
+model Customer {
+  id        Int      @id @default(autoincrement())
+  name      String   // 姓名
+  phone     String   @unique // 手机号
+  email     String?  // 邮箱
+  address   String?  // 地址
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  pets      Pet[]
+  orders    Order[]
+}
+
+// 宠物
+model Pet {
+  id          Int      @id @default(autoincrement())
+  customerId  Int
+  name        String   // 宠物名
+  species     String   // 物种（猫/狗/其他）
+  breed       String?  // 品种
+  birthDate   DateTime? // 出生日期
+  deathDate   DateTime? // 去世日期
+  photo       String?  // 照片 URL
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  customer    Customer @relation(fields: [customerId], references: [id])
+  plots       Plot[]
+}
+
+// 订单
+model Order {
+  id          Int      @id @default(autoincrement())
+  orderNo     String   @unique // 订单编号
+  customerId  Int
+  totalAmount Float    // 订单总价
+  status      String   @default("pending") // pending/paid/completed/cancelled
+  source      String   @default("online") // online/counter
+  remark      String?  // 备注
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  paidAt      DateTime? // 支付时间
+
+  customer    Customer @relation(fields: [customerId], references: [id])
+  items       OrderItem[]
+  plots       Plot[]
+}
+
+// 订单项目
+model OrderItem {
+  id          Int      @id @default(autoincrement())
+  orderId     Int
+  serviceId   Int
+  quantity    Int      @default(1)
+  price       Float    // 单价（下单时记录）
+
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  service     Service  @relation(fields: [serviceId], references: [id])
+}
+
+// 墓位
+model Plot {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique // 墓位编号（如"A-001"）
+  zone        String   // 区域
+  status      String   @default("available") // available/occupied/reserved/maintenance
+  petId       Int?
+  orderId     Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  pet         Pet?     @relation(fields: [petId], references: [id])
+  order       Order?   @relation(fields: [orderId], references: [id])
+}
+
+// 员工账号
+model Staff {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique // 登录名
+  passwordHash String   // 加密密码
+  name         String   // 显示名称
+  role         String   @default("cashier") // admin/cashier
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// 短信验证码
+model SmsCode {
+  id          Int      @id @default(autoincrement())
+  phone       String   // 手机号
+  code        String   // 验证码
+  type        String   @default("order") // order/counter
+  used        Boolean  @default(false)    // 是否已使用
+  expiresAt   DateTime // 过期时间
+  createdAt   DateTime @default(now())
+}
